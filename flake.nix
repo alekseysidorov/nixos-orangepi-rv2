@@ -2,7 +2,7 @@
   description = "NixOS installer for Orange Pi RV2";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
     nix-devtools = {
@@ -111,11 +111,12 @@
               rage
 
               # Some transitive stuff
-              # Other packages for convenient development.
               fish
               nushell
               git
               vim-full
+              git-lfs
+              coredns
 
               # singbox-dependencies
               sing-box
