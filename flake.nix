@@ -125,6 +125,11 @@
               # Network diagnostics used on Gwaihir.
               speedtest-rs
               speedtest-cli
+
+              # nixpkgs checks the nftables ruleset in a userspace kernel, so
+              # every riscv64 host builds LKL at activation time.
+              lkl
+              lklWithFirewall
               ;
             amneziawg = pkgs.linuxPackages_latest.amneziawg;
           };
