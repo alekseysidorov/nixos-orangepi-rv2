@@ -43,11 +43,22 @@
 
       flake = {
         overlays.default = localOverlay;
+
+        # The riscv64 toolchain priming set, visible to Hydra and
+        # `nix-eval-jobs`. It is the same derivation the check builds, so
+        # nothing is duplicated. It stays flat on purpose:
+        # `recurseForDerivations` is a Boolean that `nix flake check` refuses
+        # inside `hydraJobs`, and an unrecursed attrset would hide a nested
+        # job from Hydra instead.
+        hydraJobs = {
+          inherit (self.checks.riscv64-linux) host toolchain;
+        };
       };
 
       perSystem =
         {
           config,
+          lib,
           system,
           ...
         }:
@@ -59,6 +70,7 @@
               inputs.nix-devtools.overlays.default
             ];
           };
+
         in
         {
           # Use the common overlay in all per-system modules.
@@ -88,51 +100,66 @@
             };
           };
 
-          checks = {
-            # Curated list of cross-compiled packages.
-            inherit (pkgs.pkgsCross.riscv64)
-              # Basic utilities
-              coreutils
-              findutils
-              perl
+          # Only the roots that cost hours on a riscv64 host are listed: each one
+          # drags a toolchain behind it, and a native deployment can substitute
+          # them only when they were built for riscv64 natively. Everything else
+          # in the closure costs minutes and is not worth priming on purpose.
+          checks =
+            let
+              # The riscv64 package set: cross on other systems, native when the
+              # flake is evaluated on riscv64 itself.
+              riscv64 = pkgs.pkgsCross.riscv64;
 
-              # Minimal needed stuff
-              nftables
-              iproute2
-              wireguard-tools
-              curl
-              openssl
-              python3
-              tcpdump
-              ethtool
-              nmap
-              tmux
-              ssh-to-age
-              rage
+              toolchain = {
+                gcc = riscv64.gcc;
+                gfortran = riscv64.gfortran;
 
-              # Some transitive stuff
-              fish
-              nushell
-              git
-              vim-full
-              git-lfs
-              coredns
+                # Three LLVM toolchains; each clang wrapper carries its own LLVM.
+                clang20 = riscv64.llvmPackages_20.clang;
+                clang21 = riscv64.llvmPackages_21.clang;
+                clang23 = riscv64.llvmPackages_23.clang;
 
-              # singbox-dependencies
-              sing-box
-              age-plugin-fido2-hmac
+                rustc = riscv64.rustc;
+                nix = riscv64.nixVersions.nix_2_35;
 
-              # Network diagnostics used on Gwaihir.
-              speedtest-rs
-              speedtest-cli
+                # nftables checks its ruleset in a userspace kernel, so every
+                # riscv64 host builds LKL at activation time.
+                lkl = riscv64.lkl;
+              }
+              # GHC >= 9.6 cannot be cross-compiled, so the Haskell stack joins
+              # only when this evaluates natively on riscv64.
+              // lib.optionalAttrs (system == "riscv64-linux") {
+                ghc = riscv64.ghc;
+                pandoc = riscv64.pandoc;
+              };
 
-              # nixpkgs checks the nftables ruleset in a userspace kernel, so
-              # every riscv64 host builds LKL at activation time.
-              lkl
-              lklWithFirewall
-              ;
-            amneziawg = pkgs.linuxPackages_latest.amneziawg;
-          };
+              # Packages the router deployment pulls in, so a revision bump
+              # surfaces here before it breaks that host. Site-local packages
+              # (coredns-nftsync, domain-policy-lists) are not covered: they are
+              # defined outside nixpkgs.
+              host = {
+                coreutils = riscv64.coreutils;
+                iproute2 = riscv64.iproute2;
+                nftables = riscv64.nftables;
+                systemd = riscv64.systemd;
+                jq = riscv64.jq;
+                gnugrep = riscv64.gnugrep;
+                gnused = riscv64.gnused;
+                curl = riscv64.curl;
+                python3 = riscv64.python3;
+                nushell = riscv64.nushell;
+                sing-box = riscv64.sing-box;
+                amneziawg-tools = riscv64.amneziawg-tools;
+                age-plugin-fido2-hmac = riscv64.age-plugin-fido2-hmac;
+                ubootTools = riscv64.ubootTools;
+              };
+            in
+            {
+              toolchain = pkgs.linkFarm "riscv64-toolchain" (
+                lib.mapAttrsToList (name: path: { inherit name path; }) toolchain
+              );
+              host = pkgs.linkFarm "riscv64-host" (lib.mapAttrsToList (name: path: { inherit name path; }) host);
+            };
 
           # Install explicitly with `nix run .#install-git-hooks`.
           gitHooks = {

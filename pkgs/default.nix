@@ -13,7 +13,8 @@ final: prev: {
 
   # The Orange Pi image only needs sing-box's VLESS/Reality functionality.
   # Naive outbound pulls Chromium/Cronet into the riscv64 closure and is not
-  # currently cross-compilable, while Gwaihir uses the same reduced package.
+  # currently cross-compilable, while the router deployment uses the same
+  # reduced package.
   sing-box = prev.sing-box.override {
     withNaiveOutbound = false;
   };
