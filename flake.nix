@@ -160,8 +160,13 @@
                 tmux = riscv64.tmux;
                 wireguard-tools = riscv64.wireguard-tools;
                 coredns = riscv64.coredns;
+                caddy = riscv64.caddy;
                 ssh-to-age = riscv64.ssh-to-age;
                 rage = riscv64.rage;
+
+                # Shell integration the host uses.
+                direnv = riscv64.direnv;
+                nix-direnv = riscv64.nix-direnv;
 
                 # bcachefs-tools generates its bindings with rust-bindgen,
                 # which pulls clang 21 and LLVM 21 into the closure.
