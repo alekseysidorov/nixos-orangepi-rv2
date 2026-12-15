@@ -152,6 +152,12 @@
                 amneziawg-tools = riscv64.amneziawg-tools;
                 age-plugin-fido2-hmac = riscv64.age-plugin-fido2-hmac;
                 ubootTools = riscv64.ubootTools;
+
+                # The kernel the router boots and the AmneziaWG module built
+                # against it: a revision bump can break either, and the module
+                # only builds when the kernel headers and config still match.
+                kernel = riscv64.linuxPackages_latest.kernel;
+                amneziawg = riscv64.linuxPackages_latest.amneziawg;
               };
             in
             {
