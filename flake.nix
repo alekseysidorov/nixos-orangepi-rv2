@@ -153,11 +153,30 @@
                 age-plugin-fido2-hmac = riscv64.age-plugin-fido2-hmac;
                 ubootTools = riscv64.ubootTools;
 
+                # Shells, editor and network tooling the router ships.
+                fish = riscv64.fish;
+                git = riscv64.git;
+                vim-full = riscv64.vim-full;
+                tmux = riscv64.tmux;
+                wireguard-tools = riscv64.wireguard-tools;
+                coredns = riscv64.coredns;
+                ssh-to-age = riscv64.ssh-to-age;
+                rage = riscv64.rage;
+
+                # bcachefs-tools generates its bindings with rust-bindgen,
+                # which pulls clang 21 and LLVM 21 into the closure.
+                bcachefs-tools = riscv64.bcachefs-tools;
+
                 # The kernel the router boots and the AmneziaWG module built
                 # against it: a revision bump can break either, and the module
                 # only builds when the kernel headers and config still match.
                 kernel = riscv64.linuxPackages_latest.kernel;
                 amneziawg = riscv64.linuxPackages_latest.amneziawg;
+              }
+              # eza generates its man pages with pandoc, which drags both GHC
+              # builds and LLVM 20 behind it, so it only builds natively.
+              // lib.optionalAttrs (system == "riscv64-linux") {
+                eza = riscv64.eza;
               };
             in
             {
