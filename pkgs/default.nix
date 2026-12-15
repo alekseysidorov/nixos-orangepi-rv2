@@ -10,6 +10,7 @@ final: prev: {
       export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
     '';
   });
+
   # The Orange Pi image only needs sing-box's VLESS/Reality functionality.
   # Naive outbound pulls Chromium/Cronet into the riscv64 closure and is not
   # currently cross-compilable, while Gwaihir uses the same reduced package.
@@ -33,5 +34,13 @@ final: prev: {
     preBuild = (old.preBuild or "") + ''
       export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
     '';
+  });
+  # rsync's test harness passes 259 checks and fails only on `niceness`, which
+  # observes the nice value of a peer process and does not work inside the K3
+  # build sandbox (it failed identically on every attempt). rsync is a
+  # transitive package here, never configured by us, so skip its suite instead
+  # of leaving a build that always fails.
+  rsync = prev.rsync.overrideAttrs (_: {
+    doCheck = false;
   });
 }
