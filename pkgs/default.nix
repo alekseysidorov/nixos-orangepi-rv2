@@ -37,8 +37,8 @@ final: prev: {
     '';
   });
   # rsync's test harness passes 259 checks and fails only on `niceness`, which
-  # observes the nice value of a peer process and does not work inside the K3
-  # build sandbox (it failed identically on every attempt). rsync is a
+  # observes the nice value of a peer process and does not work inside the build
+  # sandbox (it failed identically on every attempt). rsync is a
   # transitive package here, never configured by us, so skip its suite instead
   # of leaving a build that always fails.
   rsync = prev.rsync.overrideAttrs (_: {

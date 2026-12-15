@@ -51,7 +51,7 @@
         # inside `hydraJobs`, and an unrecursed attrset would hide a nested
         # job from Hydra instead.
         hydraJobs = {
-          inherit (self.checks.riscv64-linux) host toolchain;
+          inherit (self.checks.riscv64-linux) host overlay toolchain;
         };
       };
 
@@ -178,12 +178,27 @@
               // lib.optionalAttrs (system == "riscv64-linux") {
                 eza = riscv64.eza;
               };
+
+              # Packages this repository's overlay rewrites (pkgs/default.nix).
+              # A broken override shows up here instead of in an image build;
+              # mkFlashCommand is omitted because it is a function, not a
+              # derivation.
+              overlaid = {
+                coredns = riscv64.coredns;
+                sing-box = riscv64.sing-box;
+                fish = riscv64.fish;
+                git-lfs = riscv64.git-lfs;
+                rsync = riscv64.rsync;
+              };
             in
             {
               toolchain = pkgs.linkFarm "riscv64-toolchain" (
                 lib.mapAttrsToList (name: path: { inherit name path; }) toolchain
               );
               host = pkgs.linkFarm "riscv64-host" (lib.mapAttrsToList (name: path: { inherit name path; }) host);
+              overlay = pkgs.linkFarm "riscv64-overlay" (
+                lib.mapAttrsToList (name: path: { inherit name path; }) overlaid
+              );
             };
 
           # Install explicitly with `nix run .#install-git-hooks`.
