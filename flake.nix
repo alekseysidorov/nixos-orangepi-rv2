@@ -179,17 +179,13 @@
                 eza = riscv64.eza;
               };
 
-              # Packages this repository's overlay rewrites (pkgs/default.nix).
-              # A broken override shows up here instead of in an image build;
-              # mkFlashCommand is omitted because it is a function, not a
-              # derivation.
-              overlaid = {
-                coredns = riscv64.coredns;
-                sing-box = riscv64.sing-box;
-                fish = riscv64.fish;
-                git-lfs = riscv64.git-lfs;
-                rsync = riscv64.rsync;
-              };
+              # Every attribute this repository's overlay rewrites, discovered by
+              # applying it to the riscv64 package set: a new override in
+              # pkgs/default.nix lands here without touching this file. Values
+              # that are not derivations (mkFlashCommand takes the image) are
+              # filtered out, and a broken override surfaces in the check
+              # instead of an image build.
+              overlaid = lib.filterAttrs (_: value: lib.isDerivation value) (localOverlay riscv64 riscv64);
             in
             {
               toolchain = pkgs.linkFarm "riscv64-toolchain" (
