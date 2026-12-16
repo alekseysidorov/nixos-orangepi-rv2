@@ -119,7 +119,6 @@
                 clang21 = riscv64.llvmPackages_21.clang;
                 clang23 = riscv64.llvmPackages_23.clang;
 
-                rustc = riscv64.rustc;
                 nix = riscv64.nixVersions.nix_2_35;
 
                 # nftables checks its ruleset in a userspace kernel, so every
@@ -167,10 +166,6 @@
                 # Shell integration the host uses.
                 direnv = riscv64.direnv;
                 nix-direnv = riscv64.nix-direnv;
-
-                # bcachefs-tools generates its bindings with rust-bindgen,
-                # which pulls clang 21 and LLVM 21 into the closure.
-                bcachefs-tools = riscv64.bcachefs-tools;
 
                 # The kernel the router boots and the AmneziaWG module built
                 # against it: a revision bump can break either, and the module
