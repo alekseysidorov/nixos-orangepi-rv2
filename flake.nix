@@ -119,6 +119,7 @@
                 clang21 = riscv64.llvmPackages_21.clang;
                 clang23 = riscv64.llvmPackages_23.clang;
 
+                rustc = riscv64.rustc;
                 nix = riscv64.nixVersions.nix_2_35;
 
                 # nftables checks its ruleset in a userspace kernel, so every
