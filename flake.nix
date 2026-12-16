@@ -114,10 +114,9 @@
                 gcc = riscv64.gcc;
                 gfortran = riscv64.gfortran;
 
-                # LLVM toolchains; each clang wrapper carries its own LLVM.
-                # clang-20 backs the GHC LLVM backend, clang-21 the systemd
-                # BPF build; nothing in the deployment needs clang-23.
-                clang20 = riscv64.llvmPackages_20.clang;
+                # Stock systemd on riscv64 enables withLibBPF by default, so
+                # clang-21 and its LLVM are build-time inputs of systemd; no
+                # other LLVM version has a consumer in the deployment.
                 clang21 = riscv64.llvmPackages_21.clang;
 
                 rustc = riscv64.rustc;
@@ -126,12 +125,6 @@
                 # nftables checks its ruleset in a userspace kernel, so every
                 # riscv64 host builds LKL at activation time.
                 lkl = riscv64.lkl;
-              }
-              # GHC >= 9.6 cannot be cross-compiled, so the Haskell stack joins
-              # only when this evaluates natively on riscv64.
-              // lib.optionalAttrs (system == "riscv64-linux") {
-                ghc = riscv64.ghc;
-                pandoc = riscv64.pandoc;
               };
 
               # Packages the router deployment pulls in, so a revision bump
