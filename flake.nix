@@ -114,10 +114,11 @@
                 gcc = riscv64.gcc;
                 gfortran = riscv64.gfortran;
 
-                # Three LLVM toolchains; each clang wrapper carries its own LLVM.
+                # LLVM toolchains; each clang wrapper carries its own LLVM.
+                # clang-20 backs the GHC LLVM backend, clang-21 the systemd
+                # BPF build; nothing in the deployment needs clang-23.
                 clang20 = riscv64.llvmPackages_20.clang;
                 clang21 = riscv64.llvmPackages_21.clang;
-                clang23 = riscv64.llvmPackages_23.clang;
 
                 rustc = riscv64.rustc;
                 nix = riscv64.nixVersions.nix_2_35;
