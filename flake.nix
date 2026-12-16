@@ -174,11 +174,6 @@
                 # only builds when the kernel headers and config still match.
                 kernel = riscv64.linuxPackages_latest.kernel;
                 amneziawg = riscv64.linuxPackages_latest.amneziawg;
-              }
-              # eza generates its man pages with pandoc, which drags both GHC
-              # builds and LLVM 20 behind it, so it only builds natively.
-              // lib.optionalAttrs (system == "riscv64-linux") {
-                eza = riscv64.eza;
               };
 
               # Every attribute this repository's overlay rewrites, discovered by
