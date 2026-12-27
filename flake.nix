@@ -51,7 +51,13 @@
         # inside `hydraJobs`, and an unrecursed attrset would hide a nested
         # job from Hydra instead.
         hydraJobs = {
-          inherit (self.checks.riscv64-linux) host overlay toolchain;
+          inherit (self.checks.riscv64-linux)
+            base
+            host
+            long
+            overlay
+            toolchain
+            ;
         };
       };
 
@@ -100,10 +106,11 @@
             };
           };
 
-          # Only the roots that cost hours on a riscv64 host are listed: each one
-          # drags a toolchain behind it, and a native deployment can substitute
-          # them only when they were built for riscv64 natively. Everything else
-          # in the closure costs minutes and is not worth priming on purpose.
+          # Priming sets for native riscv64 deployments: `toolchain` and
+          # `host` are the deployment's own roots, `long` the expensive generic
+          # packages, and `base` the default-Debian tooling layer. Roots are
+          # substitutable only when built for riscv64, so each set is worth
+          # building once on a native host.
           checks =
             let
               # The riscv64 package set: cross on other systems, native when the
@@ -122,9 +129,10 @@
                 rustc = riscv64.rustc;
                 nix = riscv64.nixVersions.nix_2_35;
 
-                # nftables checks its ruleset in a userspace kernel, so every
-                # riscv64 host builds LKL at activation time.
-                lkl = riscv64.lkl;
+                # networking.nftables.checkRuleset (default true) validates the
+                # ruleset inside an LKL userspace kernel, so every riscv64 host
+                # needs the firewall-enabled LKL variant, not plain lkl.
+                lkl = riscv64.lklWithFirewall;
               };
 
               # Packages the router deployment pulls in, so a revision bump
@@ -169,6 +177,69 @@
                 amneziawg = riscv64.linuxPackages_latest.amneziawg;
               };
 
+              # Expensive generic builds: hours each on a riscv64 host and
+              # useful on any machine, so worth priming on purpose.
+              long = {
+                # The codec stack (x264, x265, dav1d, ...) sums to hours.
+                ffmpeg = riscv64.ffmpeg;
+                valgrind = riscv64.valgrind;
+                # nodejs dropped: the stock checkPhase fails on riscv64 (every
+                # js-native-api test addon fails to build), upstream nixpkgs#374456,
+                # no stock fix on this pin. Re-add once upstream fixes it; do not
+                # disable doCheck instead — that changes the drv hash and breaks
+                # substitution for consumers.
+              };
+
+              # The default-Debian layer: standard admin, diagnostic and shell
+              # tooling. Each package is cheap next to the sets above, but
+              # priming them once lets every riscv64 host substitute instead
+              # of build.
+              base = {
+                less = riscv64.less;
+                nano = riscv64.nano;
+                man-db = riscv64.man-db;
+                wget = riscv64.wget;
+                # ncdu dropped: its zig-based build pulls llvm/clang/lld (hours
+                # on riscv64) — disproportionate for a disk-usage tool.
+                tree = riscv64.tree;
+                screen = riscv64.screen;
+
+                procps = riscv64.procps;
+                psmisc = riscv64.psmisc;
+                htop = riscv64.htop;
+                btop = riscv64.btop;
+                sysstat = riscv64.sysstat;
+                strace = riscv64.strace;
+                lsof = riscv64.lsof;
+
+                bind = riscv64.bind;
+                mtr = riscv64.mtr;
+                traceroute = riscv64.traceroute;
+                iperf3 = riscv64.iperf3;
+                tcpdump = riscv64.tcpdump;
+                ethtool = riscv64.ethtool;
+                pciutils = riscv64.pciutils;
+                usbutils = riscv64.usbutils;
+                smartmontools = riscv64.smartmontools;
+                nvme-cli = riscv64.nvme-cli;
+
+                ninja = riscv64.ninja;
+                cmake = riscv64.cmake;
+                pkg-config = riscv64.pkg-config;
+                gnumake = riscv64.gnumake;
+                patchelf = riscv64.patchelf;
+
+                gnupg = riscv64.gnupg;
+                rclone = riscv64.rclone;
+                sqlite = riscv64.sqlite;
+
+                # Modern CLI replacements: beyond the Debian default, but
+                # cheap now that rustc is primed by the toolchain set.
+                ripgrep = riscv64.ripgrep;
+                fd = riscv64.fd;
+                bat = riscv64.bat;
+              };
+
               # Every attribute this repository's overlay rewrites, discovered by
               # applying it to the riscv64 package set: a new override in
               # pkgs/default.nix lands here without touching this file. Values
@@ -182,6 +253,8 @@
                 lib.mapAttrsToList (name: path: { inherit name path; }) toolchain
               );
               host = pkgs.linkFarm "riscv64-host" (lib.mapAttrsToList (name: path: { inherit name path; }) host);
+              long = pkgs.linkFarm "riscv64-long" (lib.mapAttrsToList (name: path: { inherit name path; }) long);
+              base = pkgs.linkFarm "riscv64-base" (lib.mapAttrsToList (name: path: { inherit name path; }) base);
               overlay = pkgs.linkFarm "riscv64-overlay" (
                 lib.mapAttrsToList (name: path: { inherit name path; }) overlaid
               );
