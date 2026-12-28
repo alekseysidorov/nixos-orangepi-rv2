@@ -1,6 +1,11 @@
 # This file defines an overlay for NixOS
 # When imported, it extends nixpkgs with the packages from this repository
-final: prev: {
+final: prev:
+let
+  isCrossBuild = prev.stdenv.buildPlatform != prev.stdenv.hostPlatform;
+  isNativeBuild = !isCrossBuild;
+in
+{
   mkFlashCommand = final.callPackage ./mk-flash-command.nix { };
   # Go generators such as CoreDNS's need the build-platform compiler for
   # runtime/cgo during cross compilation.
@@ -18,6 +23,9 @@ final: prev: {
   sing-box = prev.sing-box.override {
     withNaiveOutbound = false;
   };
+}
+# Overrides that only apply when cross-compiling would go here.
+// prev.lib.optionalAttrs isCrossBuild {
   # Temporary fix: xtask (used for doc generation) is built for the build platform
   # but pkg-config returns the target's pcre2 during cross-compilation, causing
   # linker errors. Disable docs when cross-compiling.
@@ -28,6 +36,9 @@ final: prev: {
         (final.lib.cmakeBool "WITH_DOCS" false)
       ];
   });
+}
+# Overrides that only apply when native-compiling would go here.
+// prev.lib.optionalAttrs isNativeBuild {
   # `go generate` builds a native Go helper during cross compilation. It
   # needs the build-platform compiler available on PATH for runtime/cgo.
   git-lfs = prev.git-lfs.overrideAttrs (old: {

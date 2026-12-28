@@ -113,6 +113,8 @@
           # building once on a native host.
           checks =
             let
+              isNativeBuild = riscv64.stdenv.buildPlatform == riscv64.stdenv.hostPlatform;
+
               # The riscv64 package set: cross on other systems, native when the
               # flake is evaluated on riscv64 itself.
               riscv64 = pkgs.pkgsCross.riscv64;
@@ -120,19 +122,14 @@
               toolchain = {
                 gcc = riscv64.gcc;
                 gfortran = riscv64.gfortran;
-
                 # Stock systemd on riscv64 enables withLibBPF by default, so
                 # clang-21 and its LLVM are build-time inputs of systemd; no
                 # other LLVM version has a consumer in the deployment.
                 clang21 = riscv64.llvmPackages_21.clang;
-
+              }
+              # Packages that only make sense built on a native riscv64 host.
+              // lib.optionalAttrs isNativeBuild {
                 rustc = riscv64.rustc;
-                nix = riscv64.nixVersions.nix_2_35;
-
-                # networking.nftables.checkRuleset (default true) validates the
-                # ruleset inside an LKL userspace kernel, so every riscv64 host
-                # needs the firewall-enabled LKL variant, not plain lkl.
-                lkl = riscv64.lklWithFirewall;
               };
 
               # Packages the router deployment pulls in, so a revision bump
@@ -180,6 +177,10 @@
               # Expensive generic builds: hours each on a riscv64 host and
               # useful on any machine, so worth priming on purpose.
               long = {
+                # networking.nftables.checkRuleset (default true) validates the
+                # ruleset inside an LKL userspace kernel, so every riscv64 host
+                # needs the firewall-enabled LKL variant, not plain lkl.
+                lkl = riscv64.lklWithFirewall;
                 # The codec stack (x264, x265, dav1d, ...) sums to hours.
                 ffmpeg = riscv64.ffmpeg;
                 valgrind = riscv64.valgrind;
@@ -199,8 +200,6 @@
                 nano = riscv64.nano;
                 man-db = riscv64.man-db;
                 wget = riscv64.wget;
-                # ncdu dropped: its zig-based build pulls llvm/clang/lld (hours
-                # on riscv64) — disproportionate for a disk-usage tool.
                 tree = riscv64.tree;
                 screen = riscv64.screen;
 
