@@ -135,14 +135,20 @@
               toolchain = {
                 gcc = riscv64.gcc;
                 gfortran = riscv64.gfortran;
-                # Stock systemd on riscv64 enables withLibBPF by default, so
-                # clang-21 and its LLVM are build-time inputs of systemd; no
-                # other LLVM version has a consumer in the deployment.
+                # LLVM toolchains; each clang wrapper carries its own LLVM.
+                # clang-20 backs the GHC LLVM backend, clang-21 the systemd BPF
+                # build, and clang-23 keeps the third LLVM toolchain cached.
+                clang20 = riscv64.llvmPackages_20.clang;
                 clang21 = riscv64.llvmPackages_21.clang;
+                clang23 = riscv64.llvmPackages_23.clang;
               }
               # Packages that only make sense built on a native riscv64 host.
               // lib.optionalAttrs isNativeBuild {
                 rustc = riscv64.rustc;
+                # GHC >= 9.6 cannot be cross-compiled; keep both versions the
+                # native closure pulls in (9.12 default and its 9.10 bootstrap).
+                ghc910 = riscv64.haskell.compiler.ghc910;
+                ghc912 = riscv64.haskell.compiler.ghc912;
               };
 
               # Packages the router deployment pulls in, so a revision bump
