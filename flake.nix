@@ -76,7 +76,7 @@
               inputs.nix-devtools.overlays.default
             ];
           };
-
+          riscv64 = pkgs.pkgsCross.riscv64;
         in
         {
           # Use the common overlay in all per-system modules.
@@ -92,6 +92,23 @@
               }).config.system.build.sdImage;
 
             flash-sd-image = pkgs.mkFlashCommand { sdImage = config.packages.sd-image-installer; };
+
+            # Known failures on native riscv64, kept out of the green priming
+            # checks so they stay usable while the packages are fixed one by one.
+            # Move an entry back to its owning check once it builds.
+            broken = pkgs.linkFarm "riscv64-broken" (
+              lib.mapAttrsToList (name: path: { inherit name path; }) {
+                # Stock checkPhase fails on riscv64: every js-native-api test
+                # addon fails to build (upstream nixpkgs#374456, no stock fix on
+                # this pin). Do not disable doCheck instead: that changes the drv
+                # hash and breaks substitution for consumers.
+                nodejs = riscv64.nodejs;
+                # nixpkgs riscv64 postPatch expects the pre-rquickjs-sys-0.12.2
+                # build.rs line and fails with --replace-fail; introduced by the
+                # tree-sitter 0.26.11 -> 0.27.1 update (nixpkgs 681ab73d41df).
+                tree-sitter = riscv64.tree-sitter;
+              }
+            );
           };
 
           # Share formatting rules between `nix fmt` and CI.
@@ -114,10 +131,6 @@
           checks =
             let
               isNativeBuild = riscv64.stdenv.buildPlatform == riscv64.stdenv.hostPlatform;
-
-              # The riscv64 package set: cross on other systems, native when the
-              # flake is evaluated on riscv64 itself.
-              riscv64 = pkgs.pkgsCross.riscv64;
 
               toolchain = {
                 gcc = riscv64.gcc;
@@ -184,11 +197,6 @@
                 # The codec stack (x264, x265, dav1d, ...) sums to hours.
                 ffmpeg = riscv64.ffmpeg;
                 valgrind = riscv64.valgrind;
-                # nodejs dropped: the stock checkPhase fails on riscv64 (every
-                # js-native-api test addon fails to build), upstream nixpkgs#374456,
-                # no stock fix on this pin. Re-add once upstream fixes it; do not
-                # disable doCheck instead — that changes the drv hash and breaks
-                # substitution for consumers.
               };
 
               # The default-Debian layer: standard admin, diagnostic and shell
