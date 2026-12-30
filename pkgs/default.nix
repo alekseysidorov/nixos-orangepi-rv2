@@ -47,6 +47,23 @@ in
       export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
     '';
   });
+  # nixpkgs still patches the rquickjs-sys < 0.12.2 bindgen cflags line, but
+  # tree-sitter 0.27.1 vendors rquickjs-sys 0.12.2 whose build.rs no longer
+  # contains it. Drop the stale substitution until nixpkgs removes it.
+  tree-sitter = prev.tree-sitter.overrideAttrs (old: {
+    postPatch =
+      prev.lib.replaceStrings
+        [
+          ''
+            substituteInPlace $cargoDepsCopy/source-*/rquickjs-sys-*/build.rs \
+              --replace-fail \
+                'let mut cflags = vec![format!("--target={}", target)];' \
+                'let mut cflags = vec![format!("--target={}", target.replace("riscv64gc", "riscv64"))];'
+          ''
+        ]
+        [ "" ]
+        (old.postPatch or "");
+  });
   # rsync's test harness passes 259 checks and fails only on `niceness`, which
   # observes the nice value of a peer process and does not work inside the build
   # sandbox (it failed identically on every attempt). rsync is a
