@@ -103,10 +103,6 @@
                 # this pin). Do not disable doCheck instead: that changes the drv
                 # hash and breaks substitution for consumers.
                 nodejs = riscv64.nodejs;
-                # nixpkgs riscv64 postPatch expects the pre-rquickjs-sys-0.12.2
-                # build.rs line and fails with --replace-fail; introduced by the
-                # tree-sitter 0.26.11 -> 0.27.1 update (nixpkgs 681ab73d41df).
-                tree-sitter = riscv64.tree-sitter;
               }
             );
           };
