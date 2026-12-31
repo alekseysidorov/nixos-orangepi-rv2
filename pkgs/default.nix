@@ -23,6 +23,15 @@ in
   sing-box = prev.sing-box.override {
     withNaiveOutbound = false;
   };
+
+  # Go generators such as git-lfs's need the build-platform compiler for
+  # runtime/cgo during cross compilation.
+  git-lfs = prev.git-lfs.overrideAttrs (old: {
+    nativeBuildInputs = old.nativeBuildInputs ++ [ final.buildPackages.stdenv.cc ];
+    preBuild = (old.preBuild or "") + ''
+      export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
+    '';
+  });
 }
 # Overrides that only apply when cross-compiling would go here.
 // prev.lib.optionalAttrs isCrossBuild {
@@ -39,14 +48,6 @@ in
 }
 # Overrides that only apply when native-compiling would go here.
 // prev.lib.optionalAttrs isNativeBuild {
-  # `go generate` builds a native Go helper during cross compilation. It
-  # needs the build-platform compiler available on PATH for runtime/cgo.
-  git-lfs = prev.git-lfs.overrideAttrs (old: {
-    nativeBuildInputs = old.nativeBuildInputs ++ [ final.buildPackages.stdenv.cc ];
-    preBuild = (old.preBuild or "") + ''
-      export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
-    '';
-  });
   # nixpkgs still patches the rquickjs-sys < 0.12.2 bindgen cflags line, but
   # tree-sitter 0.27.1 vendors rquickjs-sys 0.12.2 whose build.rs no longer
   # contains it. Drop the stale substitution until nixpkgs removes it.
