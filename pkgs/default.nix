@@ -3,18 +3,10 @@
 final: prev:
 let
   isCrossBuild = prev.stdenv.buildPlatform != prev.stdenv.hostPlatform;
-  isNativeBuild = !isCrossBuild;
+  isRiscv64 = prev.stdenv.hostPlatform.isRiscV64;
 in
 {
   mkFlashCommand = final.callPackage ./mk-flash-command.nix { };
-  # Go generators such as CoreDNS's need the build-platform compiler for
-  # runtime/cgo during cross compilation.
-  coredns = prev.coredns.overrideAttrs (old: {
-    nativeBuildInputs = old.nativeBuildInputs ++ [ final.buildPackages.stdenv.cc ];
-    preBuild = (old.preBuild or "") + ''
-      export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
-    '';
-  });
 
   # The Orange Pi image only needs sing-box's VLESS/Reality functionality.
   # Naive outbound pulls Chromium/Cronet into the riscv64 closure and is not
@@ -23,7 +15,17 @@ in
   sing-box = prev.sing-box.override {
     withNaiveOutbound = false;
   };
-
+}
+# Cross-only: generators run host tooling while producing target code.
+// prev.lib.optionalAttrs isCrossBuild {
+  # Go generators such as CoreDNS's need the build-platform compiler for
+  # runtime/cgo during cross compilation.
+  coredns = prev.coredns.overrideAttrs (old: {
+    nativeBuildInputs = old.nativeBuildInputs ++ [ final.buildPackages.stdenv.cc ];
+    preBuild = (old.preBuild or "") + ''
+      export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
+    '';
+  });
   # Go generators such as git-lfs's need the build-platform compiler for
   # runtime/cgo during cross compilation.
   git-lfs = prev.git-lfs.overrideAttrs (old: {
@@ -32,9 +34,6 @@ in
       export PATH=${final.buildPackages.stdenv.cc}/bin:$PATH
     '';
   });
-}
-# Overrides that only apply when cross-compiling would go here.
-// prev.lib.optionalAttrs isCrossBuild {
   # Temporary fix: xtask (used for doc generation) is built for the build platform
   # but pkg-config returns the target's pcre2 during cross-compilation, causing
   # linker errors. Disable docs when cross-compiling.
@@ -46,8 +45,8 @@ in
       ];
   });
 }
-# Overrides that only apply when native-compiling would go here.
-// prev.lib.optionalAttrs isNativeBuild {
+# RISC-V target: applies to native riscv64 and to x86_64 -> riscv64 builds.
+// prev.lib.optionalAttrs isRiscv64 {
   # nixpkgs still patches the rquickjs-sys < 0.12.2 bindgen cflags line, but
   # tree-sitter 0.27.1 vendors rquickjs-sys 0.12.2 whose build.rs no longer
   # contains it. Drop the stale substitution until nixpkgs removes it.
@@ -69,7 +68,8 @@ in
   # observes the nice value of a peer process and does not work inside the build
   # sandbox (it failed identically on every attempt). rsync is a
   # transitive package here, never configured by us, so skip its suite instead
-  # of leaving a build that always fails.
+  # of leaving a build that always fails. Nixpkgs already disables checks for
+  # cross builds, so this only changes native derivations.
   rsync = prev.rsync.overrideAttrs (_: {
     doCheck = false;
   });
