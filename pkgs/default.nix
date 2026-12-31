@@ -47,6 +47,13 @@ in
 }
 # RISC-V target: applies to native riscv64 and to x86_64 -> riscv64 builds.
 // prev.lib.optionalAttrs isRiscv64 {
+  # Node 24.22.3 segfaults on riscv64 in Sparkplug baseline code because the
+  # V8 backport dropped the JavaScript call target register (nodejs/node#67655).
+  # Cherry-pick the upstream fix (nodejs/node#67430) until nixpkgs ships 24.23+.
+  "nodejs-slim_24" = prev."nodejs-slim_24".overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./patches/node-v24-riscv64-sparkplug.patch ];
+  });
+
   # nixpkgs still patches the rquickjs-sys < 0.12.2 bindgen cflags line, but
   # tree-sitter 0.27.1 vendors rquickjs-sys 0.12.2 whose build.rs no longer
   # contains it. Drop the stale substitution until nixpkgs removes it.
